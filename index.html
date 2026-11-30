@@ -151,8 +151,128 @@ body.nopanel #panel-toggle{right:max(16px,env(safe-area-inset-right,0px))}
   .chip{flex:none}
 }
 @media (prefers-reduced-motion:reduce){.ph i{animation:none}}
+/* Intro: bridges the game's pixel art into this map. Ben and the SEM are scanned and quantized, then a progress bar runs to 100% and the overlay fades out. */
+#intro{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:hidden;transition:opacity .6s ease}
+#intro.out{opacity:0;pointer-events:none}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro .ttl{position:absolute;left:16px;right:16px;text-align:center;margin:0;
+  font:900 clamp(20px,5.2vw,44px)/1.1 "Orbitron",var(--f-disp);letter-spacing:.14em;color:var(--ink);
+  text-shadow:0 0 18px rgba(79,216,255,.55),0 0 2px rgba(214,243,255,.9);opacity:0;transition:opacity .5s ease}
+#intro .st{position:absolute;left:16px;right:16px;display:grid;justify-items:center;gap:10px;opacity:0;transition:opacity .35s ease}
+#intro .on{opacity:1}
+#intro .lbl{font:600 clamp(11px,2.4vw,15px)/1 var(--f-mono);letter-spacing:.3em;color:var(--cyan);text-shadow:0 0 10px rgba(79,216,255,.5);white-space:nowrap}
+#intro .lbl.gold{color:var(--gold);text-shadow:0 0 10px rgba(255,200,87,.5)}
+#intro .blink{animation:intro-blink 1s steps(2,start) infinite}
+@keyframes intro-blink{to{visibility:hidden}}
+#intro .bar{width:min(420px,78vw);height:10px;border:1px solid var(--line);padding:2px;box-sizing:border-box;background:rgba(5,18,30,.86)}
+#intro .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold));box-shadow:0 0 10px rgba(79,216,255,.6)}
+#intro .pct{font:600 12px/1 var(--f-mono);letter-spacing:.2em;color:var(--ink)}
 </style>
 
+<div id="intro" aria-hidden="true">
+  <canvas id="intro-cv"></canvas>
+  <p class="ttl" id="intro-ttl">VIRTUAL EXPERIMENTS</p>
+  <div class="st" id="intro-scan"><span class="lbl blink">ANALYSIS IN PROGRESS</span></div>
+  <div class="st" id="intro-vis"><span class="lbl gold">VISUALIZATION...</span><div class="bar"><i id="intro-fill"></i></div><span class="pct" id="intro-pct">0%</span></div>
+</div>
+<script>
+(() => {
+const root = document.getElementById('intro');
+if (!root) return;
+const cv = document.getElementById('intro-cv'), cx = cv.getContext('2d');
+const ttl = document.getElementById('intro-ttl'), scanEl = document.getElementById('intro-scan'), visEl = document.getElementById('intro-vis');
+const fill = document.getElementById('intro-fill'), pct = document.getElementById('intro-pct');
+// Sprites from the game (assets/pixel/char/ben_front.png 16x24, assets/pixel/sem.png 32x16)
+const SRC = [
+  ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAYCAYAAADzoH0MAAABU0lEQVR4nGNkQAPaRkH/0cWQwdVz6xiR+SgcbaOg/w4SNxjkRHngYo9ef0Ex4MALDRRDWLDZgq4JH2DCJthaX8bQWl9GlAFYXYBsEDKobuwi7ILW+jIG68xNGAqtMzcxZMcEEXaBdeYmhsUbFzBY+yegiC/euIAhFE0MqwFHp/sxWPsnMByd7odqsH8Cw+oSLYbQnmv4vQAzhBgxBga0dMDAAEkLuBRbZ27Cn5CQDcEmjq4ZxQBkTVn2Xxlevv+KovD+8w8M516r4Tbs97fn/18/u/Ff2yjoP4xdl2DzP9Zd5//rZzf+nzq2C0UOpg9rIJICKDYAng6+Xt7JwEqEBnR1FLsAaywQA2CxgDUhpecXMjx7fJdh8zpIpkLmo0cf1uz87PFdFP61jZVQlhiGWrzlAQwcfoCpEa8BH87NgduILfkSNACfjegAm+leaPxt+AwAAPsjkoOAbcQCAAAAAElFTkSuQmCC', 0, 0],
+  ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAABoElEQVR4nLWUO0sDQRSFv5VtAjF2lv6BjRG3sIp/wHItLcRXE4tYpAo2ggYbQSWIECMo1gHjA+wstAmSSHQ7sVBrCxXsjI2zTmYzmwnigYWdM7P3nnvu7LVQ4LheS+UA/HrF6sT/FaGgjuu1yqUCTf8h4LY29/9NiG16sFwqMLeQB0gC96B3yxR+vWIZC5AdkZFdmu058erKOv0DgwBJG3qrxHG9O7UNtw2/ZxECgQPNqx0AUumMsDoKQRsAviZnestaPQkLUIWoSKUz2ng3yzkAiht5Do+OqSmO6HiAPnnx/vqifa6redYWR6LqaktS3MgzNuqEeBW26H9UhQLdBMhJ5KS1hq91oa9cKpBdmg1ucywRJ5aIM769G7zHEvGu4gRE5aoTOhds3YW7Wc6xd37A/MS0cXII2x1lP4Dt1yuW43qt5tUOqXSGz7ePYHMqPWmUVPTadH36/PgrQN64rkb/fpcXZyFOHtOm+BlC7QJMLqGKn4GUlDnH9e40Z4c78bYIpE5D8YEasEOge8wROmsBE9L6Sdkf6sLroJ7XfvcNwJa9SdP1LUgAAAAASUVORK5CYII=', 20, 8],
+];
+const W = 52, H = 24;                 // sprite space in game pixels: Ben at x 0..15, SEM at x 20..51, bottoms aligned
+const T_SCAN0 = 0.5, T_SCAN = 1.8, T_VIS0 = T_SCAN0 + T_SCAN + 0.25, T_VIS = 1.9, T_HOLD = 0.35;
+let px = [];                          // {x, y, r, g, b, q, warm}
+const quant = (r, g, b) => {
+  const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return Math.min(3, Math.floor(L * 4));
+};
+const COOL = ['#123a52', '#1f78a0', '#4fd8ff', '#d6f3ff'];
+const WARM = ['#4a3412', '#9a6a1c', '#ffc857', '#fff0c8'];
+function load(src) {
+  return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+}
+Promise.all(SRC.map(s => load(s[0]))).then(ims => {
+  ims.forEach((im, i) => {
+    if (!im) return;
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, im.width, im.height).data;
+    for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
+      const k = (y * im.width + x) * 4;
+      if (d[k + 3] < 128) continue;
+      const r = d[k], gg = d[k + 1], b = d[k + 2];
+      px.push({x:SRC[i][1] + x, y:SRC[i][2] + y, r, g:gg, b, q:quant(r, gg, b), warm:r > b + 30 && r > 90, ph:Math.random() * 6.28});
+    }
+  });
+  start();
+});
+function start() {
+  const t0 = performance.now();
+  ttl.classList.add('on'); scanEl.classList.add('on');
+  function frame(now) {
+    const t = (now - t0) / 1000;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), vw = window.innerWidth, vh = window.innerHeight;
+    if (cv.width !== Math.round(vw * dpr) || cv.height !== Math.round(vh * dpr)) { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.clearRect(0, 0, vw, vh);
+    const s = Math.max(3, Math.floor(Math.min(vw * 0.72 / W, vh * 0.34 / H)));
+    const ox = Math.round((vw - W * s) / 2), oy = Math.round(vh * 0.47 - H * s / 2);
+    ttl.style.top = Math.max(16, oy - 34 - ttl.offsetHeight) + 'px';
+    scanEl.style.top = visEl.style.top = (oy + H * s + 30) + 'px';
+    const scanY = (t - T_SCAN0) / T_SCAN * (H + 4) - 2;   // in sprite rows
+    const fadeIn = Math.min(1, t / 0.4);
+    for (const p of px) {
+      const X = ox + p.x * s, Y = oy + p.y * s;
+      if (p.y + 1 > scanY) {          // not yet scanned: original pixel art
+        cx.globalAlpha = fadeIn;
+        cx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+        cx.fillRect(X, Y, s, s);
+      } else {                        // scanned: quantized cell
+        const age = scanY - (p.y + 1);
+        const flash = Math.max(0, 1 - age / 2.5);
+        const tw = t > T_VIS0 ? 0.75 + 0.25 * Math.sin(t * 5 + p.ph) : 1;
+        const m = Math.max(1, Math.round(s * 0.14));
+        cx.globalAlpha = tw;
+        cx.fillStyle = (p.warm ? WARM : COOL)[p.q];
+        cx.fillRect(X + m, Y + m, s - 2 * m, s - 2 * m);
+        if (flash > 0) { cx.globalAlpha = flash * 0.85; cx.fillStyle = '#ffffff'; cx.fillRect(X + m, Y + m, s - 2 * m, s - 2 * m); }
+      }
+    }
+    cx.globalAlpha = 1;
+    if (scanY > -2 && scanY < H + 2) {   // the scan beam
+      const y = oy + scanY * s, x0 = ox - s * 3, x1 = ox + (W + 3) * s;
+      const gr = cx.createLinearGradient(0, y - s * 3, 0, y);
+      gr.addColorStop(0, 'rgba(79,216,255,0)'); gr.addColorStop(1, 'rgba(79,216,255,.28)');
+      cx.fillStyle = gr; cx.fillRect(x0, y - s * 3, x1 - x0, s * 3);
+      cx.shadowColor = '#4fd8ff'; cx.shadowBlur = 14;
+      cx.fillStyle = '#d6f3ff'; cx.fillRect(x0, y - 1, x1 - x0, 2);
+      cx.shadowBlur = 0;
+    }
+    if (t >= T_VIS0) {
+      scanEl.classList.remove('on'); visEl.classList.add('on');
+      const k = Math.min(1, (t - T_VIS0) / T_VIS);
+      const v = Math.min(100, Math.floor((1 - Math.pow(1 - k, 2)) * 100));   // ease-out, whole percents
+      fill.style.width = v + '%'; pct.textContent = v + '%';
+    }
+    if (t >= T_VIS0 + T_VIS + T_HOLD) {
+      root.classList.add('out');
+      setTimeout(() => root.remove(), 700);
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+})();
+</script>
 <canvas id="cv-static" aria-label="Welcome to LABolic! のコードの依存関係を脊柱の形で描いた図。関数は椎骨ごとに円環状のクラスタにまとまっている。要素をクリックすると右のパネルに役割が出ます"></canvas>
 <canvas id="cv-fx" aria-hidden="true"></canvas>
 
