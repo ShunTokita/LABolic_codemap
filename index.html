@@ -274,7 +274,7 @@ function start() {
 }
 })();
 </script>
-<canvas id="cv-static" aria-label="Welcome to LABolic! のコードの依存関係を脊柱の形で描いた図。関数は椎骨ごとに円環状のクラスタにまとまっている。要素をクリックすると右のパネルに役割が出ます"></canvas>
+<canvas id="cv-static" aria-label="Welcome to LABolic! のコードの依存関係を 2 つの系統に分けて描いた図。関数はモジュールごとに円環状のクラスタにまとまっている。要素をクリックすると右のパネルに役割が出ます"></canvas>
 <canvas id="cv-fx" aria-hidden="true"></canvas>
 
 <div id="hud">
@@ -284,7 +284,7 @@ function start() {
     <div class="stats" id="stats"></div>
     <div class="basis">v75をもとに製作しています</div>
     <div class="search">
-      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="関数・椎骨・クラスタ・ページを検索（/ キー）" aria-label="検索">
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="関数・モジュール・クラスタ・ページを検索（/ キー）" aria-label="検索">
       <div id="results" hidden></div>
     </div>
     <div class="modebar">
@@ -4389,9 +4389,9 @@ for (const M of modList) {
     const inG = new Set(g);
     const d = s => s.out.filter(t => inG.has(t)).length + s.inn.filter(t => inG.has(t)).length;
     const hub = [...g].sort((a, b) => d(b) - d(a) || b.users.length - a.users.length || a.line - b.line)[0];
-    makeCluster('dep', M, `${hub.name} 系`, g, `「${M.name}」の中で互いに参照し合う関数の群。椎骨の中の参照から、モジュラリティが最大になるように自動で分けた。中心は ${hub.name}。`);
+    makeCluster('dep', M, `${hub.name} 系`, g, `「${M.name}」の中で互いに参照し合う関数の群。モジュールの中の参照から、モジュラリティが最大になるように自動で分けた。中心は ${hub.name}。`);
   }
-  if (lone.length) makeCluster('dep', M, '椎骨内の参照なし', lone, `「${M.name}」の中のほかの関数と参照し合わないもの。`);
+  if (lone.length) makeCluster('dep', M, 'モジュール内の参照なし', lone, `「${M.name}」の中のほかの関数と参照し合わないもの。`);
 }
 
 // ---------------------------------------------------------------- Ferris wheels
@@ -5245,7 +5245,7 @@ const head = label => `<div class="ph"><span><i></i>${label}</span><span>${sel ?
 const where = (file, line) => `<p class="loc">${esc(file)}${line ? ':' + line : ''}</p>`;
 const isMg = M => M.key.startsWith('mg-');
 const mainN = modList.filter(M => !isMg(M)).length, mgN = modList.length - mainN;
-const stamp = `<div class="stamp">基準：Welcome to LABolic! v75 のソース（本体、講習 12 本、講習の部品 5 本）を 2026-11-30 にテキスト走査して作成した（コードは実行していない）。関数の中にほかの関数の名前が現れたら「参照」と数える。プロパティ名とオブジェクトのキーは数えないが、文字列の中の言及は拾うため、実際の呼び出しとずれることがある。本体の椎骨は、1 本のスクリプトを内容ごとに区切ったもの。</div>`;
+const stamp = `<div class="stamp">基準：Welcome to LABolic! v75 のソース（本体、講習 12 本、講習の部品 5 本）を 2026-11-30 にテキスト走査して作成した（コードは実行していない）。関数の中にほかの関数の名前が現れたら「参照」と数える。プロパティ名とオブジェクトのキーは数えないが、文字列の中の言及は拾うため、実際の呼び出しとずれることがある。本体のモジュールは、1 本のスクリプトを内容ごとに区切ったもの。</div>`;
 // for visitors who reach this page on its own rather than from the game
 const about = `<section class="about"><h3>このページについて</h3>
   <p>「Welcome to LABolic!」は、研究室を運営しながら材料を作って調べる、材料科学のシミュレーションゲームです。共同研究者を雇い、装置で試料を合成・加工・分析して依頼に応え、新しい材料の発見を目指します。装置ごとに、操作を体験できる講習（ミニゲーム）もあります。</p>
@@ -5259,16 +5259,16 @@ function renderPanel() {
     const topUsed = [...syms].filter(s => s.users.length).sort((a, b) => b.users.length - a.users.length).slice(0, 8);
     const hubs = [...syms].sort((a, b) => b.inn.length - a.inn.length).slice(0, 6);
     h = head('全体') +
-      `<p class="role big">LABolic のコードを、使われる側が左になるように並べた 2 本の脊柱です。上が本体（1 本のスクリプトを節ごとに区切った ${mainN} 個の椎骨）、下が講習（ミニゲーム）の部品（${mgN} 個のファイル）。関数は、椎骨ごとに円環状のクラスタにまとまっています。</p>` +
+      `<p class="role big">LABolic のコードを、使われる側が左になるように並べた 2 つの系統です。上が本体（1 本のスクリプトを節ごとに区切った ${mainN} 個のモジュール）、下が講習（ミニゲーム）の部品（${mgN} 個のファイル）。関数は、モジュールごとに円環状のクラスタにまとまっています。</p>` +
       `<div class="lab">読み方</div><ul class="howto">
-        <li><b>背骨</b><span>上が本体、下が講習の部品。2 本の間にはコードの参照が 1 本もない。</span></li>
-        <li><b>椎骨</b><span>本体のスクリプトの節のまとまり、または講習の部品のファイル。縦の長さは行数。参照ができるだけ左の椎骨へ向かうように並べた（右向きの参照 ${upward} 本）。椎間板の明るさは、その隙間をまたぐ参照の本数。</span></li>
-        <li><b>金の波形</b><span>2 本の背骨をつなぐ情報の流れ。本体が講習のページを iframe で開く流れと、講習が書いた成績の記録（localStorage）を本体が読む流れ。レンズ面のような短い波面が、流れの向きに次々と発信される。</span></li>
-        <li><b>クラスタ</b><span>椎骨の中の関数のまとまり。椎骨から上下に伸びる枝に、大きい順に吊るしてある。分け方は左上の「分類」で切り替える。<br>見出し：ソースの節見出しごとに分けたもの。<br>依存：椎骨の中の参照から、モジュラリティが最大になるように自動で分けたもの。</span></li>
+        <li><b>系統</b><span>上が本体、下が講習の部品。2 つの間にはコードの参照が 1 本もない。</span></li>
+        <li><b>モジュール</b><span>本体のスクリプトの節のまとまり、または講習の部品のファイル。縦の長さは行数。参照ができるだけ左のモジュールへ向かうように並べた（右向きの参照 ${upward} 本）。モジュールの間の隙間の明るさは、そこをまたぐ参照の本数。</span></li>
+        <li><b>金の波形</b><span>2 つの系統をつなぐ情報の流れ。本体が講習のページを iframe で開く流れと、講習が書いた成績の記録（localStorage）を本体が読む流れ。レンズ面のような短い波面が、流れの向きに次々と発信される。</span></li>
+        <li><b>クラスタ</b><span>モジュールの中の関数のまとまり。モジュールから上下に伸びる枝に、大きい順に吊るしてある。分け方は左上の「分類」で切り替える。<br>見出し：ソースの節見出しごとに分けたもの。<br>依存：モジュールの中の参照から、モジュラリティが最大になるように自動で分けたもの。</span></li>
         <li><b>クラス・関数</b><span>関数（●）と、名前空間・クラス（◆）。中抜きは <code>_</code> で始まる内部関数。点の大きさはページから直接使われている数。中心の軸には、クラスタの中でいちばんつながりの多い関数が乗る（輪付きの点）。外周は、つながる関数どうしが隣り合う順に並ぶ。</span></li>
-        <li><b>右端の弧</b><span>ページ。上の背骨の右端に本体のページ、下の背骨の右端に装置の講習（ミニゲーム）${MG_PAGES.length} 本。</span></li>
+        <li><b>右端の弧</b><span>ページ。上の系統の右端に本体のページ、下の系統の右端に装置の講習（ミニゲーム）${MG_PAGES.length} 本。</span></li>
         <li><b>光の粒</b><span>情報の流れる向き（呼ばれる側 → 呼ぶ側）に流れる。土台から右へ流れ、ページへ届く。</span></li>
-        <li><b>クリック</b><span>関数は 1 回目で選んで説明を出すだけ（視点は動かない）。同じ関数をもう一度クリックすると依存関係を強調して寄る。椎骨を選ぶと、その中のクラスタの名前が出る。この説明欄は左上の「»」で閉じられる。</span></li>
+        <li><b>クリック</b><span>関数は 1 回目で選んで説明を出すだけ（視点は動かない）。同じ関数をもう一度クリックすると依存関係を強調して寄る。モジュールを選ぶと、その中のクラスタの名前が出る。この説明欄は左上の「»」で閉じられる。</span></li>
         <li><b>説明</b><span>主要な関数には日本語の説明を付けた。それ以外は、ソースで関数の直前にあるコメントを原文のまま表示する。</span></li>
       </ul>` +
       list('ページから直接使われる部品', topUsed, 8, s => `${s.users.length} ページ`) +
@@ -5302,30 +5302,30 @@ function renderPanel() {
       list('使っているページ', users, 13) + stamp;
   } else if (n.type === 'mod') {
     const outs = [...n.out.entries()].sort((a, b) => b[1] - a[1]), ins = [...n.inn.entries()].sort((a, b) => b[1] - a[1]);
-    h = head('椎骨') +
-      tag([['椎骨', n.group.color], [n.group.label], [`${n.spine.label}の背骨・左から ${n.spine.mods.indexOf(n) + 1} / ${n.spine.mods.length} 番目`]]) +
+    h = head('モジュール') +
+      tag([['モジュール', n.group.color], [n.group.label], [`${n.spine.label}の系統・左から ${n.spine.mods.indexOf(n) + 1} / ${n.spine.mods.length} 番目`]]) +
       `<h2 class="ttl">${esc(isMg(n) ? n.name + '.js' : n.name)}</h2>` +
       where(isMg(n) ? n.file : `${n.file} ${n.start}–${n.end} 行`) +
       `<div class="lab">役割</div><p class="role big">${esc(n.ja)}</p>` +
       meters([[n.loc, '行'], [n.syms.length, '関数'], [outs.length, '参照先'], [ins.length, '参照元']]) +
       list(`クラスタ（${MODES[mode].label}で分類）`, n.clusters[mode], 20, B => `${B.members.length} 個`) +
-      list('参照先の椎骨（左へ）', outs.map(e => e[0]), 30, M => `${n.out.get(M)} 参照`) +
-      list('参照元の椎骨（右から）', ins.map(e => e[0]), 30, M => `${n.inn.get(M)} 参照`) +
+      list('参照先のモジュール（左へ）', outs.map(e => e[0]), 30, M => `${n.out.get(M)} 参照`) +
+      list('参照元のモジュール（右から）', ins.map(e => e[0]), 30, M => `${n.inn.get(M)} 参照`) +
       list('使っているページ', [...n.users], 13) + stamp;
   } else if (n.type === 'file') {
     h = head('ページ') +
       tag([['ページ', n.group.color], [n.cat.label]]) +
       `<h2 class="ttl">${esc(n.name)}.html</h2>` + where(n.path) +
       `<div class="lab">役割</div><p class="role">${n.doc ? docHTML(n.doc) : '（説明なし）'}</p>` +
-      meters([[n.loc, '行'], [n.syms.length, '使う部品'], [n.mods.size, '椎骨']]) +
-      list('使っている関数', n.syms, 16) + list('使っている椎骨', [...n.mods], 30) + stamp;
+      meters([[n.loc, '行'], [n.syms.length, '使う部品'], [n.mods.size, 'モジュール']]) +
+      list('使っている関数', n.syms, 16) + list('使っているモジュール', [...n.mods], 30) + stamp;
   } else if (n.type === 'group') {
     const ms = modList.filter(M => M.group === n), fs = files.filter(f => f.group === n);
     h = head('グループ') + tag([[n.label, n.color]]) + `<h2 class="ttl">${esc(n.label)}</h2>` +
       (ms.length
-        ? meters([[ms.length, '椎骨'], [ms.reduce((p, M) => p + M.syms.length, 0), '関数'], [ms.reduce((p, M) => p + M.loc, 0), '行'], [focus.edges.size, '参照']])
+        ? meters([[ms.length, 'モジュール'], [ms.reduce((p, M) => p + M.syms.length, 0), '関数'], [ms.reduce((p, M) => p + M.loc, 0), '行'], [focus.edges.size, '参照']])
         : meters([[fs.length, 'ページ'], [fs.reduce((p, f) => p + f.loc, 0), '行'], [new Set(fs.flatMap(f => f.syms)).size, '使う部品'], [focus.edges.size, '参照']])) +
-      list('椎骨', ms, 30, M => M.ja.slice(0, 14) + '…') + list('ページ', fs, 13) + stamp;
+      list('モジュール', ms, 30, M => M.ja.slice(0, 14) + '…') + list('ページ', fs, 13) + stamp;
   }
   panelEl.innerHTML = h;
   panelEl.scrollTop = 0;
@@ -5348,7 +5348,7 @@ function pick(sx, sy) {
 const tip = $('#tip');
 function info(n) {
   if (n.type === 'sym') return [`${n.mod.name} · ${n.mod.file}:${n.line}`, n.doc || '（説明なし）'];
-  if (n.type === 'mod') return [`椎骨 · ${n.loc} 行`, n.ja];
+  if (n.type === 'mod') return [`モジュール · ${n.loc} 行`, n.ja];
   if (n.type === 'cluster') return [`${n.mod.name} のクラスタ · ${n.members.length} 個`, n.doc];
   if (n.type === 'file') return [n.path, n.doc || '（説明なし）'];
   return ['グループ', n.label];
@@ -5441,7 +5441,7 @@ document.addEventListener('keydown', e => {
 
 // ---------------------------------------------------------------- boot
 $('#stats').innerHTML = [
-  [modList.length, '椎骨'], [syms.length, '関数'], [intraN, '椎骨内の参照'], [crossN, '椎骨間の参照'],
+  [modList.length, 'モジュール'], [syms.length, '関数'], [intraN, 'モジュール内の参照'], [crossN, 'モジュール間の参照'],
   [scripts.length, 'ページ'], [(modList.reduce((p, M) => p + M.loc, 0) + files.filter(f => f.cat.key !== 'main').reduce((p, f) => p + f.loc, 0)).toLocaleString('en-US'), '行'],
 ].map(([v, l]) => `<span><b>${v}</b> ${l}</span>`).join('') + `<span><b>${upward}</b> 右向き参照</span>`;
 $('#legend').innerHTML = GROUPS.map(G => `<button class="chip" type="button" data-id="${G.id}" style="--c:${G.color}">${esc(G.label)}</button>`).join('');
